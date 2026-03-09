@@ -3,7 +3,6 @@ from PIL import Image
 import numpy as np
 import plotly.graph_objects as go
 from datetime import datetime
-import requests
 
 # Настройка страницы
 st.set_page_config(
@@ -132,75 +131,8 @@ st.markdown("""
     .timeline-item strong {
         color: #667eea;
     }
-    .chat-window {
-        position: fixed;
-        bottom: 1rem;
-        right: 1rem;
-        width: 380px;
-        max-height: 420px;
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 8px 24px rgba(102, 126, 234, 0.25);
-        border: 1px solid rgba(102, 126, 234, 0.3);
-        display: flex;
-        flex-direction: column;
-        z-index: 999;
-        overflow: hidden;
-    }
-    .chat-header {
-        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 0.75rem 1rem;
-        font-weight: bold;
-        font-size: 0.95rem;
-    }
-    .chat-messages {
-        flex: 1;
-        overflow-y: auto;
-        padding: 0.75rem;
-        min-height: 200px;
-        max-height: 280px;
-    }
-    .chat-msg {
-        margin-bottom: 0.75rem;
-        padding: 0.5rem 0.75rem;
-        border-radius: 8px;
-        font-size: 0.9rem;
-    }
-    .chat-msg.user {
-        background: #e8ecff;
-        margin-left: 1.5rem;
-        border-left: 3px solid #667eea;
-    }
-    .chat-msg.assistant {
-        background: #f0f4ff;
-        margin-right: 1.5rem;
-        border-right: 3px solid #764ba2;
-    }
     </style>
 """, unsafe_allow_html=True)
-
-# Модель Ollama для чата
-OLLAMA_MODEL = "qwen3:4b"
-OLLAMA_URL = "http://localhost:11434/api/generate"
-
-def ollama_chat(prompt: str) -> str:
-    """Запрос к Ollama (модель qwen3:4b)."""
-    try:
-        r = requests.post(
-            OLLAMA_URL,
-            json={"model": OLLAMA_MODEL, "prompt": prompt, "stream": False},
-            timeout=120,
-        )
-        r.raise_for_status()
-        return r.json().get("response", "").strip()
-    except requests.exceptions.ConnectionError:
-        return "Ошибка: не удаётся подключиться к Ollama. Запустите Ollama локально (ollama serve) и проверьте модель: ollama run qwen3:4b"
-    except Exception as e:
-        return f"Ошибка: {e}"
-
-if "chat_messages" not in st.session_state:
-    st.session_state.chat_messages = []
 
 # Заголовок
 st.markdown("""
@@ -374,26 +306,6 @@ with st.expander("Хотите предложить новый процесс и
         with col2:
             if submitted:
                 st.success("Спасибо за обратную связь! Мы свяжемся с вами в ближайшее время.")
-
-# Чат с Ollama — справа снизу
-st.markdown("---")
-_, chat_col = st.columns([2, 1])
-with chat_col:
-    st.markdown(f"**💬 Чат (Ollama {OLLAMA_MODEL})**")
-    for msg in st.session_state.chat_messages:
-        with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
-
-# st.chat_input() нельзя использовать с "with" — возвращает str или None, не контекстный менеджер
-prompt = st.chat_input("Задайте вопрос по физике...")
-if prompt:
-    st.session_state.chat_messages.append({"role": "user", "content": prompt})
-    with st.chat_message("assistant"):
-        with st.spinner("Думаю..."):
-            reply = ollama_chat(prompt)
-        st.markdown(reply)
-        st.session_state.chat_messages.append({"role": "assistant", "content": reply})
-    st.rerun()
 
 # Footer
 st.markdown("---")
